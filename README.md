@@ -25,13 +25,6 @@ open build/Curtshot.app
 
 To keep Curtshot running after you log in, quit it, move `Curtshot.app` to **Applications**, reopen it, and choose **Launch at Login** from the menu bar. macOS may ask you to approve the login item in System Settings.
 
-### When a shortcut doesn’t fire
-
-- Disable the matching shortcut in Keyboard Maestro or any other hotkey utility.
-- If Curtshot says macOS reserves a combo, **Try Anyway** attempts to register it without changing system settings. macOS can accept the registration and still intercept the keypress. For example, `⌃⌘D` is [Dictionary Look Up](https://support.apple.com/en-us/102650#text). If the combo still doesn’t fire, choose a different one or change the conflicting system shortcut where macOS allows it.
-
-Curtshot does not require Accessibility or Input Monitoring permissions.
-
 ## Development
 
 Quit Curtshot before rebuilding or replacing the app. The build script compiles the Swift sources, generates the bundled macOS icon, and signs the app ad hoc for local use.
