@@ -8,6 +8,8 @@ final class Curtshot: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuD
     private var loginItem: NSMenuItem!
     private var settingsWindow: NSWindow?
     private var settings: Settings!
+    private var menuSettings: MenuShortcutSettings!
+    private var menuRunner: MenuShortcutRunner!
 
     static func main() {
         let app = NSApplication.shared
@@ -20,6 +22,9 @@ final class Curtshot: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuD
     func applicationDidFinishLaunching(_ notification: Notification) {
         let store = ShortcutStore(hotKeys: HotKeys())
         settings = Settings(store: store)
+        let menuStore = MenuShortcutStore(global: store)
+        menuSettings = MenuShortcutSettings(store: menuStore)
+        menuRunner = MenuShortcutRunner(store: menuStore)
         store.onTrigger = { [weak self] binding in self?.trigger(binding) }
 
         let menu = NSMenu()
@@ -40,17 +45,24 @@ final class Curtshot: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuD
 
     @objc private func showSettings() {
         if settingsWindow == nil {
-            let content = SettingsView(settings: settings, store: settings.store) { [weak self] in
-                guard let self, let window = self.settingsWindow else { return }
-                self.settings.chooseApp(in: window)
+            let content = TabView {
+                SettingsView(settings: settings, store: settings.store) { [weak self] in
+                    guard let self, let window = self.settingsWindow else { return }
+                    self.settings.chooseApp(in: window)
+                }
+                .tabItem { Text("Global Shortcuts") }
+                .onDisappear(perform: settings.cancelRecording)
+
+                MenuShortcutView(settings: menuSettings, store: menuSettings.store, runner: menuRunner)
+                    .tabItem { Text("Menu Shortcuts") }
             }
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 525, height: 335),
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 610, height: 435),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable],
                                   backing: .buffered, defer: false)
             window.title = "Curtshot Settings"
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: content)
-            window.contentMinSize = NSSize(width: 465, height: 290)
+            window.contentMinSize = NSSize(width: 560, height: 360)
             window.delegate = self
             window.center()
             settingsWindow = window
@@ -64,7 +76,16 @@ final class Curtshot: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuD
         settings.cancelRecording()
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        menuRunner?.refresh()
+    }
+
+    func applicationDidResignActive(_ notification: Notification) {
+        menuSettings?.stopRecording()
+    }
+
     private func trigger(_ binding: AppBinding) {
+        if menuSettings.captureGlobal(binding.shortcut) { return }
         if settings.recording != nil {
             settings.accept(binding.shortcut)
             return

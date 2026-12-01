@@ -110,7 +110,7 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("App Shortcuts").font(.title2.bold())
+                Text("Global Shortcuts").font(.title2.bold())
                 Spacer()
                 Button(action: addApp) { Label("Add App…", systemImage: "plus") }
                     .disabled(settings.recording != nil || store.loadError != nil)

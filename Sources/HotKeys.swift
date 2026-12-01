@@ -16,11 +16,18 @@ struct Shortcut: Codable {
         return symbols.filter { modifiers & UInt32($0.0) != 0 }.map(\.1).joined() + keyLabel
     }
 
-    static func record(_ event: NSEvent) -> Self? {
-        let flags = event.modifierFlags
-        guard !flags.intersection([.control, .option, .command]).isEmpty else { return nil }
+    static func modifiers(for flags: NSEvent.ModifierFlags) -> UInt32 {
         let mapping: [(NSEvent.ModifierFlags, Int)] = [(.control, controlKey), (.option, optionKey), (.shift, shiftKey), (.command, cmdKey)]
-        let modifiers = mapping.reduce(UInt32(0)) { $0 | (flags.contains($1.0) ? UInt32($1.1) : 0) }
+        return mapping.reduce(UInt32(0)) { $0 | (flags.contains($1.0) ? UInt32($1.1) : 0) }
+    }
+
+    static func record(_ event: NSEvent) -> Self? {
+        guard !event.modifierFlags.intersection([.control, .option, .command]).isEmpty else { return nil }
+        return keyboardShortcut(for: event)
+    }
+
+    static func keyboardShortcut(for event: NSEvent) -> Self {
+        let modifiers = modifiers(for: event.modifierFlags)
         let keyCode = Int(event.keyCode)
         let special = [kVK_Return: "↩", kVK_ANSI_KeypadEnter: "⌤", kVK_Tab: "⇥",
                        kVK_Space: "Space", kVK_Escape: "⎋", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",

@@ -17,6 +17,7 @@ final class ShortcutStore: ObservableObject {
     @Published private(set) var inactive: [UUID: String] = [:]
     private(set) var loadError: String?
     var onTrigger: ((AppBinding) -> Void)?
+    var menuConflict: ((Shortcut) -> MenuBinding?)?
 
     private let hotKeys: HotKeyRegistering
     private let defaults: UserDefaults
@@ -65,6 +66,9 @@ final class ShortcutStore: ObservableObject {
         try checkEditable()
         if let conflict = bindings.first(where: { $0.id != binding.id && $0.shortcut.matches(binding.shortcut) }) {
             throw BindingError(message: "\(binding.shortcut.label) is already assigned to \(conflict.app.name).")
+        }
+        if let conflict = menuConflict?(binding.shortcut) {
+            throw BindingError(message: "\(binding.shortcut.label) is already assigned to \(conflict.command) in \(conflict.app.name).")
         }
         var updated = bindings
         if let index = updated.firstIndex(where: { $0.id == binding.id }) {
